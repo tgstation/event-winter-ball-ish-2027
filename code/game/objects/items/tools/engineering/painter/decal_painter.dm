@@ -14,7 +14,7 @@
 	/// The current base icon state of the decal being printed.
 	VAR_PRIVATE/selected_decal_icon_state = "warningline"
 	/// Current custom color
-	VAR_PRIVATE/selected_custom_color
+	var/selected_custom_color
 
 	/// Current active decal category. Reference to a global singleton
 	VAR_PRIVATE/datum/paintable_decal_category/current_category
@@ -43,6 +43,10 @@
 		color = selected_color,
 		dir = selected_dir,
 	)
+
+	var/list/existing_decals = list()
+	SEND_SIGNAL(target, COMSIG_OPEN_TURF_PAINTED, existing_decals)
+	target.base_decals ||= string_list(existing_decals, TRUE)
 
 	target.AddElement( \
 		/datum/element/decal, \

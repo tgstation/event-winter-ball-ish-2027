@@ -48,6 +48,8 @@
 	var/a_or_from = "a"
 	/// The visible message when this happens
 	var/occur_text = ""
+	/// Message appended to the attack that caused this wound
+	var/attack_trigger_message = ""
 	/// This sound will be played upon the wound being applied
 	var/sound_effect
 	/// The volume of [sound_effect]
@@ -190,7 +192,7 @@
  * * attack_direction: For bloodsplatters, if relevant
  * * wound_source: The source of the wound, such as a weapon.
  */
-/datum/wound/proc/apply_wound(obj/item/bodypart/limb, silent = FALSE, datum/wound/old_wound = null, smited = FALSE, attack_direction = null, wound_source = "Unknown", replacing = FALSE)
+/datum/wound/proc/apply_wound(obj/item/bodypart/limb, silent = FALSE, datum/wound/old_wound = null, smited = FALSE, attack_direction = null, wound_source = "Unknown", replacing = FALSE, damage_flags)
 	if (!limb.is_woundable() || !can_be_applied_to(limb, old_wound))
 		qdel(src)
 		return FALSE
@@ -221,7 +223,7 @@
 	if(severity == WOUND_SEVERITY_TRIVIAL)
 		return
 
-	if(!silent && !demoted)
+	if(!silent && !demoted && !(damage_flags & DAMAGE_SKIP_WOUND_MESSAGE))
 		var/msg = span_danger("[victim]'s [limb.plaintext_zone] [occur_text]!")
 		var/vis_dist = COMBAT_MESSAGE_RANGE
 
@@ -299,7 +301,7 @@
 	. = limb
 
 	if(limb) // if we're nulling limb, we're basically detaching from it, so we should remove ourselves in that case
-		UnregisterSignal(limb, list(COMSIG_QDELETING, COMSIG_BODYPART_GAUZED, COMSIG_BODYPART_UNGAUZED, COMSIG_BODYPART_UPDATING_SURGERY_STATE))
+		UnregisterSignal(limb, COMSIG_BODYPART_UPDATING_SURGERY_STATE)
 		LAZYREMOVE(limb.wounds, src)
 		if (!destroying)
 			limb.update_wounds(replaced)
@@ -314,7 +316,6 @@
 
 	if (limb)
 		RegisterSignal(limb, COMSIG_QDELETING, PROC_REF(source_died))
-		RegisterSignals(limb, list(COMSIG_BODYPART_GAUZED, COMSIG_BODYPART_UNGAUZED), PROC_REF(gauze_state_changed))
 		if (disabling)
 			limb.add_traits(list(TRAIT_PARALYSIS, TRAIT_DISABLED_BY_WOUND), REF(src))
 
@@ -401,11 +402,14 @@
  * * new_wound- The wound instance you want to replace this
  * * smited- If this is a smite, we don't care about this wound for stat tracking purposes (not yet implemented)
  */
-/datum/wound/proc/replace_wound(datum/wound/new_wound, smited = FALSE, attack_direction = attack_direction)
+/datum/wound/proc/replace_wound(datum/wound/new_wound, smited = FALSE, attack_direction = attack_direction, damage_flags)
 	already_scarred = TRUE
 	var/obj/item/bodypart/cached_limb = limb // remove_wound() nulls limb so we have to track it locally
 	remove_wound(replaced=TRUE)
-	new_wound.apply_wound(cached_limb, old_wound = src, smited = smited, attack_direction = attack_direction, wound_source = wound_source, replacing = TRUE)
+	new_wound.apply_wound(cached_limb, old_wound = src, smited = smited, attack_direction = attack_direction, wound_source = wound_source, replacing = TRUE, damage_flags = damage_flags)
+	if(HAS_TRAIT(src, TRAIT_WOUND_SCANNED) && severity > new_wound.severity)
+		for(var/trait_source in GET_TRAIT_SOURCES(src, TRAIT_WOUND_SCANNED))
+			ADD_TRAIT(new_wound, TRAIT_WOUND_SCANNED, trait_source)
 	. = new_wound
 	qdel(src)
 
@@ -452,31 +456,23 @@
 
 	return 0
 
-/// Signal proc for if gauze has been applied or removed from our limb.
-/datum/wound/proc/gauze_state_changed()
-	SIGNAL_HANDLER
-
-	if (wound_flags & ACCEPTS_GAUZE)
-		update_inefficiencies()
-
 /// Updates our limping and interaction penalties in accordance with our gauze.
 /datum/wound/proc/update_inefficiencies(replaced_or_replacing = FALSE)
+	SHOULD_NOT_SLEEP(TRUE)
+
 	if (wound_flags & ACCEPTS_GAUZE)
+		var/splint_factor = limb.get_splint_factor()
 		if(limb.body_zone in list(BODY_ZONE_L_LEG, BODY_ZONE_R_LEG))
-			if(limb.current_gauze?.splint_factor)
-				limp_slowdown = initial(limp_slowdown) * limb.current_gauze.splint_factor
-				limp_chance = initial(limp_chance) * limb.current_gauze.splint_factor
-			else
-				limp_slowdown = initial(limp_slowdown)
-				limp_chance = initial(limp_chance)
+			limp_slowdown = initial(limp_slowdown) * splint_factor
+			limp_chance = initial(limp_chance) * splint_factor
 		else if(limb.body_zone in GLOB.arm_zones)
-			if(limb.current_gauze?.splint_factor)
-				set_interaction_efficiency_penalty(1 + ((get_effective_actionspeed_modifier()) * limb.current_gauze.splint_factor))
+			if(splint_factor < 1)
+				set_interaction_efficiency_penalty(1 + (get_effective_actionspeed_modifier() * splint_factor))
 			else
 				set_interaction_efficiency_penalty(initial(interaction_efficiency_penalty))
 
 		if(initial(disabling))
-			set_disabling(isnull(limb.current_gauze))
+			set_disabling(!limb.is_splinted())
 
 		limb.update_wounds(replaced_or_replacing)
 
@@ -484,15 +480,22 @@
 
 /// Additional beneficial effects when the wound is gained, in case you want to give a temporary boost to allow the victim to try an escape or last stand
 /datum/wound/proc/second_wind()
+	var/amount = 0
 	switch(severity)
 		if(WOUND_SEVERITY_MODERATE)
-			victim.reagents.add_reagent(/datum/reagent/determination, WOUND_DETERMINATION_MODERATE)
+			amount = WOUND_DETERMINATION_MODERATE
 		if(WOUND_SEVERITY_SEVERE)
-			victim.reagents.add_reagent(/datum/reagent/determination, WOUND_DETERMINATION_SEVERE)
+			amount = WOUND_DETERMINATION_SEVERE
 		if(WOUND_SEVERITY_CRITICAL)
-			victim.reagents.add_reagent(/datum/reagent/determination, WOUND_DETERMINATION_CRITICAL)
+			amount = WOUND_DETERMINATION_CRITICAL
 		if(WOUND_SEVERITY_LOSS)
-			victim.reagents.add_reagent(/datum/reagent/determination, WOUND_DETERMINATION_LOSS)
+			amount = WOUND_DETERMINATION_LOSS
+
+	if(HAS_TRAIT(victim, TRAIT_MORE_ADRENALINE))
+		amount *= 1.5
+
+	if(amount > 0)
+		victim.reagents.add_reagent(/datum/reagent/determination, amount)
 
 /datum/wound/proc/interact_try_treating(datum/source, mob/living/user, obj/item/tool, ...)
 	SIGNAL_HANDLER
@@ -655,9 +658,10 @@
 /datum/wound/proc/get_wound_description(mob/user)
 	var/desc
 
-	if ((wound_flags & ACCEPTS_GAUZE) && limb.current_gauze)
+	var/obj/item/stack/medical/wrap/current_gauze = LAZYACCESS(limb.applied_items, LIMB_ITEM_GAUZE)
+	if ((wound_flags & ACCEPTS_GAUZE) && current_gauze)
 		var/sling_condition = get_gauze_condition()
-		desc = "[victim.p_Their()] [limb.plaintext_zone] is [sling_condition] fastened in a sling of [limb.current_gauze.name]"
+		desc = "[victim.p_Their()] [limb.plaintext_zone] is [sling_condition]fastened in a sling of [current_gauze.name]"
 	else
 		desc = "[victim.p_Their()] [limb.plaintext_zone] [examine_desc]"
 
@@ -695,18 +699,19 @@
 
 /datum/wound/proc/get_gauze_condition()
 	SHOULD_BE_PURE(TRUE)
-	if (!limb.current_gauze)
+	var/obj/item/stack/medical/wrap/current_gauze = LAZYACCESS(limb.applied_items, LIMB_ITEM_GAUZE)
+	if (!current_gauze)
 		return null
 
-	switch(limb.current_gauze.absorption_capacity)
+	switch(current_gauze.absorption_capacity)
 		if(0 to 1.25)
-			return "just barely"
+			return "just barely "
 		if(1.25 to 2.75)
-			return "loosely"
+			return "loosely "
 		if(2.75 to 4)
-			return "mostly"
+			return "mostly "
 		if(4 to INFINITY)
-			return "tightly"
+			return "tightly "
 
 /// Spans [desc] based on our severity.
 /datum/wound/proc/get_desc_intensity(desc)
@@ -732,11 +737,15 @@
 	for(var/i in 1 to severity)
 		severity_text_formatted += "!"
 
-	return "[name] detected!<br>\
+	var/scanner_text = "[name] detected!<br>\
 		Risk: [severity_text_formatted]<br>\
-		Description: [simple_desc || desc]<br>\
-		<i>Treatment Guide: [simple_treat_text]</i><br>\
-		<i>Homemade Remedies: [homemade_treat_text]</i>"
+		Description: [simple_desc || desc]<br>"
+	if(simple_treat_text)
+		scanner_text += "<i>Treatment Guide: [simple_treat_text]</i><br>"
+	if(homemade_treat_text)
+		scanner_text += "<i>Homemade Remedies: [homemade_treat_text]</i>"
+
+	return scanner_text
 
 /**
  * Returns what text describes this wound

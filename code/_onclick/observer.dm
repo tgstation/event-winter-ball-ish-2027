@@ -34,6 +34,9 @@
 			MiddleClickOn(A, params)
 		return
 	if(LAZYACCESS(modifiers, ALT_CLICK))
+		if(LAZYACCESS(modifiers, CTRL_CLICK))
+			CtrlAltClickOn(A)
+			return
 		base_click_alt(A)
 		return
 	if(LAZYACCESS(modifiers, CTRL_CLICK))
@@ -65,7 +68,7 @@
 		return
 
 	if (user.ghost_hud_flags & GHOST_HEALTH)
-		healthscan(user, src, 1, TRUE)
+		healthscan(user, src, SCANNER_VERBOSE, SCANPOWER_SUPER)
 	if (user.ghost_hud_flags & GHOST_CHEM)
 		chemscan(user, src)
 

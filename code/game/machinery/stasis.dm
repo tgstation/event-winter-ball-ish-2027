@@ -103,6 +103,8 @@
 	var/_running = stasis_running()
 	if(!mattress_on)
 		mattress_on = SSvis_overlays.add_vis_overlay(src, icon, mattress_state, BELOW_OBJ_LAYER, plane, dir, alpha = 0, unique = TRUE)
+		if(isnull(mattress_on)) // Beds being deleted get no vis overlays
+			return
 	else
 		vis_contents += mattress_on
 		if(managed_vis_overlays)
@@ -172,13 +174,10 @@
 	else if(HAS_TRAIT(L_occupant, TRAIT_STASIS))
 		thaw_them(L_occupant)
 
-/obj/machinery/stasis/screwdriver_act(mob/living/user, obj/item/I)
-	. = ..()
-	. |= default_deconstruction_screwdriver(user, "stasis_maintenance", "stasis", I)
-	update_appearance()
+/obj/machinery/stasis/screwdriver_act(mob/living/user, obj/item/tool)
+	return default_deconstruction_screwdriver(user, tool)
 
-/obj/machinery/stasis/crowbar_act(mob/living/user, obj/item/I)
-	. = ..()
-	return default_deconstruction_crowbar(I) || .
+/obj/machinery/stasis/crowbar_act(mob/living/user, obj/item/tool)
+	return default_deconstruction_crowbar(user, tool)
 
 #undef STASIS_TOGGLE_COOLDOWN

@@ -3,9 +3,10 @@
 	roundend_category = "blood worms"
 	antagpanel_category = ANTAG_GROUP_BLOODY
 	pref_flag = ROLE_BLOOD_WORM
+	// Left off on purpose; adding the blood worm antag removes the human body, probably best not to do that to a random player
+	admin_reassignable = FALSE
 	antag_hud_name = "blood_worm"
 	antag_moodlet = /datum/mood_event/blood_worm
-	hijack_speed = 0.5
 	show_to_ghosts = TRUE // I mean let's be honest, even the roundstart versions will become painfully apparent soon enough.
 	stinger_sound = 'sound/effects/magic/exit_blood.ogg'
 	ui_name = "AntagInfoBloodWorm"
@@ -81,11 +82,11 @@
 	return ..()
 
 /datum/antagonist/blood_worm/get_preview_icon()
-	var/icon/icon = icon('icons/mob/nonhuman-player/blood_worm_32x32.dmi', "juvenile")
+	var/datum/universal_icon/icon = uni_icon('icons/mob/nonhuman-player/blood_worm_32x32.dmi', "juvenile")
 
-	icon.Crop(1, 1, 32, 32)
-	icon.Shift(SOUTH, 4)
-	icon.Scale(ANTAGONIST_PREVIEW_ICON_SIZE, ANTAGONIST_PREVIEW_ICON_SIZE)
+	icon.crop(1, 1, 32, 32)
+	icon.shift(SOUTH, 4)
+	icon.scale(ANTAGONIST_PREVIEW_ICON_SIZE, ANTAGONIST_PREVIEW_ICON_SIZE)
 
 	return icon
 
@@ -98,4 +99,5 @@
 
 /datum/antagonist/blood_worm/infestation
 	pref_flag = ROLE_BLOOD_WORM_INFESTATION
+	jobban_flag = ROLE_BLOOD_WORM
 	show_in_antagpanel = FALSE

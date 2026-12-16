@@ -15,7 +15,7 @@
 	if (isnull(limb.owner))
 		return ..()
 
-	if (HAS_TRAIT(limb.owner, TRAIT_CURSED) && (limb.get_mangled_state() & BODYPART_MANGLED_INTERIOR))
+	if (HAS_TRAIT(limb.owner, TRAIT_CURSED) && (limb.mangled_state & BODYPART_MANGLED_INTERIOR))
 		return ..()
 
 	if (limb.owner.stat >= HARD_CRIT)
@@ -33,7 +33,7 @@
 	treat_text_short = "Surgical reconstruction required."
 	examine_desc = "is split open"
 	occur_text = "is split into two separated chunks"
-
+	attack_trigger_message = "splitting it into two separated chunks"
 	simple_desc = "Patient's skull is split open."
 	threshold_penalty = 40
 
@@ -87,7 +87,7 @@
 	if (user.usable_hands <= 0 || user.combat_mode)
 		return FALSE
 
-	if(!isnull(user.hud_used?.zone_select) && (user.zone_selected != BODY_ZONE_HEAD && user.zone_selected != BODY_ZONE_PRECISE_EYES))
+	if(!isnull(user.hud_used?.screen_objects[HUD_MOB_ZONE_SELECTOR]) && (user.zone_selected != BODY_ZONE_HEAD && user.zone_selected != BODY_ZONE_PRECISE_EYES))
 		return FALSE
 
 	if (victim.body_position != LYING_DOWN)
