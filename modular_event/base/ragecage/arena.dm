@@ -54,14 +54,12 @@
 	linked = GLOB.areas_by_type[mapped_start_area]
 	if(!linked)
 		log_mapping("[src] at [AREACOORD(src)] has no matching holodeck area.")
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 
 	bottom_left = locate(linked.x, linked.y, src.z)
 	if(!bottom_left)
 		log_mapping("[src] at [AREACOORD(src)] has an invalid holodeck area.")
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 
 	if (arena_templates)
 		return
@@ -75,7 +73,8 @@
 
 /obj/machinery/computer/ragecage_signup/Destroy(force)
 	. = ..()
-	reset_to_default()
+	if(bottom_left)
+		reset_to_default()
 	QDEL_LIST(duels)
 	QDEL_LIST(trios)
 	QDEL_LIST(spawned)
@@ -453,3 +452,4 @@
 	duels -= second_best
 	return TRUE
 
+#undef COOLDOWN_ARENA_SIGNUP_REQUEST
