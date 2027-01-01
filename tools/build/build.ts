@@ -214,6 +214,8 @@ export const NavmapBakeCompileTarget = new Juke.Target({
   inputs: [
     'tools/build/build.ts',
     '_maps/map_files/generic/**',
+    '_modular_event/**',
+    'modular_event/**',
     'maps/**/*.dm',
     'code/**',
     'html/**',
@@ -325,6 +327,8 @@ export const DmTarget = new Juke.Target({
   ],
   inputs: [
     '_maps/map_files/generic/**',
+    '_modular_event/**',
+    'modular_event/**',
     'maps/**/*.dm',
     'code/**',
     'html/**',

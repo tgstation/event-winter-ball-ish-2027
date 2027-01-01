@@ -4,12 +4,14 @@ on:
   push:
     branches:
     - master
+    - main
     - 'project/**'
     - 'gh-readonly-queue/master/**'
     - 'gh-readonly-queue/project/**'
   pull_request:
     branches:
       - master
+      - main
       - "project/**"
   merge_group:
     branches:

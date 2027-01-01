@@ -5,7 +5,7 @@
 	if(istype(T) && T.air)
 		T.air = T.create_gas_mixture()
 
-/obj/effect/hotspot/Initialize()
+/obj/effect/hotspot/Initialize(mapload, starting_volume, starting_temperature)
 	..()
 	return INITIALIZE_HINT_QDEL
 
