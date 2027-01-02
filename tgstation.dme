@@ -7267,4 +7267,7 @@
 #include "modular_event\base\ragecage\arena.dm"
 #include "modular_event\base\ragecage\duel.dm"
 #include "modular_event\base\ragecage\templates.dm"
+#include "modular_event\lunar_new_year_2027\code\horse\horse_jumpable.dm"
+#include "modular_event\lunar_new_year_2027\code\horse\jumps.dm"
+#include "modular_event\lunar_new_year_2027\code\horse\lny_horse.dm"
 // END_INCLUDE

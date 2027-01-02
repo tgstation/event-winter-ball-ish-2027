@@ -6,3 +6,8 @@ please make a note below of any features you add for this event, and be sure
 to sign your name so we know who to credit.
 
 Xin nian kuai le!
+
+## Contents
+
+LNY-themed horse box: LNY horse, horse cube, and water spray - OnlineGirlfriend (code & sprites)
+LNY horse jumps - OnlineGirlfriend (sprites); uwumacaronitime (code)
